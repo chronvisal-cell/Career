@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ដំណើរផ្សងព្រេងស្វែងរកអាជីព - ល្បែងសិក្សាប្រឹក្សាអាជីព</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Kantumruy Pro for clean Khmer typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Tone.js for sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Confetti JS for celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Kantumruy Pro', sans-serif;
+            background: linear-gradient(135deg, #f0f4ff 0%, #e0e7ff 50%, #fae8ff 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Custom Game Button Styling */
+        .game-btn {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.15);
+        }
+        .game-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 rgba(0, 0, 0, 0.15);
+        }
+        .game-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        /* Card Hover & Float Effects */
+        .option-card {
+            transition: all 0.25s ease;
+            border: 3px solid transparent;
+        }
+        .option-card:hover:not(:disabled) {
+            transform: translateY(-4px);
+            border-color: #6366f1;
+            box-shadow: 0 12px 20px -5px rgba(99, 102, 241, 0.25);
+        }
+
+        /* Floating Animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Shake Animation for wrong answers */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Pulse Glow */
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 15px rgba(99, 102, 241, 0.4); }
+            50% { box-shadow: 0 0 30px rgba(99, 102, 241, 0.8); }
+        }
+        .glow-effect {
+            animation: pulse-glow 2s infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col items-center justify-between p-3 sm:p-6">
+
+    <!-- Top Navigation / Header Bar -->
+    <header class="w-full max-w-4xl bg-white/90 backdrop-blur-md rounded-2xl shadow-lg p-4 mb-6 flex flex-wrap items-center justify-between gap-4 border border-white">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-gradient-to-tr from-indigo-600 to-purple-500 rounded-xl flex items-center justify-center text-2xl text-white shadow-md">
+                🧭
+            </div>
+            <div>
+                <h1 class="font-bold text-lg sm:text-xl text-indigo-950 leading-tight">ដំណើរផ្សងព្រេងស្វែងរកអាជីព</h1>
+                <p class="text-xs sm:text-sm text-slate-500">មុខវិជ្ជា៖ ប្រឹក្សាអាជីព • <span class="text-indigo-700 font-semibold">បង្កើតឡើងដោយ លោកគ្រូ ជ្រុន វិសាល</span></p>
+            </div>
+        </div>
+
+        <!-- Score and Sound Controls -->
+        <div class="flex items-center gap-2 sm:gap-4">
+            <!-- Streak Badge -->
+            <div id="streak-badge" class="hidden bg-orange-100 border-2 border-orange-300 px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-inner">
+                <span class="text-lg">🔥</span>
+                <div>
+                    <span class="text-[10px] text-orange-800 block font-medium leading-none">ជាប់ៗគ្នា</span>
+                    <span id="streak-display" class="font-bold text-base text-orange-900 leading-none">0</span>
+                </div>
+            </div>
+
+            <div class="bg-amber-100 border-2 border-amber-300 px-4 py-1.5 rounded-xl flex items-center gap-2 shadow-inner">
+                <span class="text-xl">⭐</span>
+                <div>
+                    <span class="text-xs text-amber-800 block font-medium">ពិន្ទុសរុប</span>
+                    <span id="score-display" class="font-bold text-lg text-amber-900 leading-none">0</span>
+                </div>
+            </div>
+
+            <button id="sound-toggle" onclick="toggleSound()" class="p-3 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 transition" title="បិទ/បើកសំឡេង">
+                🔊
+            </button>
+            <button onclick="resetGame()" class="p-3 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl font-semibold text-sm transition" title="ចាប់ផ្តើមឡើងវិញ">
+                🔄
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Game Container -->
+    <main id="game-container" class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-indigo-50 p-5 sm:p-8 flex-grow flex flex-col justify-center relative overflow-hidden">
+        
+        <!-- Progress Bar (Hidden on Start & End screens) -->
+        <div id="progress-wrapper" class="hidden w-full mb-6">
+            <div class="flex justify-between text-xs sm:text-sm font-semibold text-indigo-700 mb-2">
+                <span id="stage-label">ដំណាក់កាលទី ១៖ ស្គាល់អាជីព</span>
+                <span id="step-label">សំណួរ 1/20</span>
+            </div>
+            <div class="w-full bg-slate-100 h-3.5 rounded-full overflow-hidden p-0.5 border border-slate-200">
+                <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 h-full rounded-full transition-all duration-500" style="width: 5%;"></div>
+            </div>
+        </div>
+
+        <!-- ================= SCREEN 1: WELCOME / START SCREEN ================= -->
+        <section id="start-screen" class="text-center py-6 space-y-6">
+            <div class="inline-block p-6 bg-indigo-50 rounded-full mb-2 animate-float">
+                <span class="text-6xl sm:text-7xl">🚀</span>
+            </div>
+            <h2 class="text-2xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-700 via-purple-700 to-pink-600">
+                តើអាជីពអ្វីដែលស័ក្តិសមនឹងអ្នក?
+            </h2>
+            <p class="text-slate-600 max-w-xl mx-auto text-sm sm:text-base leading-relaxed">
+                សូមស្វាគមន៍មកកាន់ល្បែងសិក្សាប្រឹក្សាអាជីព! ត្រៀមខ្លួនឆ្លងកាត់បេសកកម្មទាំង <strong>២០ សំណួរ</strong> ក្នុង ៣ ដំណាក់កាល ដើម្បីស្វែងយល់ពីអាជីពផ្សេងៗ ដោះស្រាយបញ្ហាជាក់ស្តែង និងស្វែងរកទេពកោសល្យពិតប្រាកដរបស់ខ្លួនឯង។
+            </p>
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-indigo-50/90 border border-indigo-200 rounded-full text-xs sm:text-sm text-indigo-900 font-semibold shadow-sm">
+                <span>👨‍🏫</span>
+                <span>រៀបចំ និងបង្កើតឡើងដោយ៖ លោកគ្រូ ជ្រុន វិសាល</span>
+            </div>
+
+            <!-- 3 Stages Preview Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto text-left pt-2">
+                <div class="bg-blue-50/80 p-4 rounded-2xl border border-blue-100">
+                    <div class="text-2xl mb-1">🔍 ដំណាក់កាលទី ១</div>
+                    <h3 class="font-bold text-blue-900">អ្នកស៊ើបអង្កេតអាជីព (៨ សំណួរ)</h3>
+                    <p class="text-xs text-blue-700 mt-1">ទាយឈ្មោះអាជីពតាមរយៈតម្រុយ និងភារកិច្ចប្រចាំថ្ងៃ។</p>
+                </div>
+                <div class="bg-purple-50/80 p-4 rounded-2xl border border-purple-100">
+                    <div class="text-2xl mb-1">💡 ដំណាក់កាលទី ២</div>
+                    <h3 class="font-bold text-purple-900">អ្នកប្រឹក្សាវ័យឆ្លាត (៨ សំណួរ)</h3>
+                    <p class="text-xs text-purple-700 mt-1">ជួយណែនាំមិត្តភក្តិឲ្យជ្រើសរើសជំនាញត្រូវតាមចំណូលចិត្ត។</p>
+                </div>
+                <div class="bg-pink-50/80 p-4 rounded-2xl border border-pink-100">
+                    <div class="text-2xl mb-1">🧭 ដំណាក់កាលទី ៣</div>
+                    <h3 class="font-bold text-pink-900">ត្រីវិស័យបុគ្គលិកលក្ខណៈ (៤ សំណួរ)</h3>
+                    <p class="text-xs text-pink-700 mt-1">ឆ្លើយសំណួរស្វែងយល់ពីខ្លួនឯង ដើម្បីរកអាជីពក្នុងក្តីស្រមៃ!</p>
+                </div>
+            </div>
+
+            <!-- Student Info Input Form -->
+            <div class="max-w-md mx-auto bg-slate-50 p-5 rounded-2xl border border-indigo-100 shadow-sm text-left space-y-3 mt-4">
+                <h4 class="font-bold text-indigo-950 text-sm flex items-center gap-2">
+                    <span>🎓</span> សូមបំពេញព័ត៌មានសិស្សមុនពេលចាប់ផ្តើម៖
+                </h4>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label for="student-name" class="block text-xs font-semibold text-slate-600 mb-1">ឈ្មោះសិស្ស</label>
+                        <input type="text" id="student-name" placeholder="ឧ. សុខ សុវណ្ណ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition bg-white">
+                    </div>
+                    <div>
+                        <label for="student-class" class="block text-xs font-semibold text-slate-600 mb-1">ថ្នាក់ទី</label>
+                        <input type="text" id="student-class" placeholder="ឧ. 12A" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm transition bg-white">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-4">
+                <button onclick="startGame()" class="game-btn glow-effect bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-lg sm:text-xl px-10 py-4 rounded-2xl inline-flex items-center gap-3">
+                    <span>ចាប់ផ្តើមលេងឥឡូវនេះ</span>
+                    <span>▶</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= SCREEN 2: QUIZ & SCENARIO GAMEPLAY ================= -->
+        <section id="gameplay-screen" class="hidden space-y-6">
+            <!-- Top Lifeline Bar -->
+            <div class="flex justify-between items-center bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
+                <span class="text-xs sm:text-sm font-semibold text-slate-600">💡 ជំនួយពិសេស (ប្រើបាន ២ ដងក្នុង១ហ្គេម)៖</span>
+                <button id="lifeline-5050" onclick="use5050()" class="game-btn bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold text-xs sm:text-sm px-4 py-1.5 rounded-lg flex items-center gap-1.5">
+                    <span>✂️ កាត់ចម្លើយខុស 50/50</span>
+                    <span id="lifeline-count" class="bg-white/80 px-1.5 py-0.5 rounded text-xs">2</span>
+                </button>
+            </div>
+
+            <!-- Question Card -->
+            <div class="bg-gradient-to-br from-indigo-50 to-purple-50 p-5 sm:p-6 rounded-2xl border border-indigo-100 shadow-sm">
+                <div class="flex items-start gap-4">
+                    <div id="question-icon" class="text-4xl sm:text-5xl bg-white p-3 rounded-2xl shadow-sm shrink-0">
+                        🕵️‍♂️
+                    </div>
+                    <div>
+                        <span id="question-badge" class="inline-block px-3 py-1 bg-indigo-600 text-white text-xs font-bold rounded-full mb-2">
+                            តម្រុយអាជីព
+                        </span>
+                        <h3 id="question-text" class="text-lg sm:text-xl font-bold text-slate-800 leading-relaxed">
+                            សំណួរនឹងបង្ហាញនៅទីនេះ...
+                        </h3>
+                        <p id="question-subtext" class="text-sm text-slate-600 mt-2 italic hidden"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Options Grid -->
+            <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Options injected dynamically -->
+            </div>
+
+            <!-- Feedback Box (Appears after answering) -->
+            <div id="feedback-box" class="hidden p-5 rounded-2xl border-2 transition-all duration-300">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="flex items-start gap-3">
+                        <span id="feedback-icon" class="text-3xl">🎉</span>
+                        <div>
+                            <h4 id="feedback-title" class="font-bold text-lg">ត្រឹមត្រូវ!</h4>
+                            <p id="feedback-explanation" class="text-sm mt-1 leading-relaxed">ការពន្យល់...</p>
+                        </div>
+                    </div>
+                    <button id="next-btn" onclick="nextQuestion()" class="game-btn bg-indigo-600 text-white font-bold px-6 py-3 rounded-xl shrink-0 w-full sm:w-auto text-center">
+                        បន្តទៅមុខ ➔
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= SCREEN 3: PERSONALITY / RIASEC MINI-TEST ================= -->
+        <section id="personality-screen" class="hidden space-y-6">
+            <div class="text-center max-w-2xl mx-auto">
+                <span id="pers-badge" class="px-4 py-1.5 bg-pink-100 text-pink-700 font-bold rounded-full text-xs sm:text-sm">
+                    ដំណាក់កាលទី ៣៖ ស្វែងយល់ពីខ្លួនឯង (ទ្រឹស្តី RIASEC)
+                </span>
+                <h3 id="pers-question" class="text-xl sm:text-2xl font-bold text-slate-800 mt-4">
+                    ក្នុងពេលទំនេរ ឬពេលធ្វើការងារក្រុម តើប្អូនចូលចិត្តធ្វើអ្វីជាងគេ?
+                </h3>
+                <p class="text-sm text-slate-500 mt-1">គ្មានចម្លើយខុស ឬត្រូវទេ! សូមជ្រើសរើសអ្វីដែលត្រូវនឹងចិត្តប្អូនបំផុត។</p>
+            </div>
+
+            <div id="pers-options" class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
+                <!-- Personality options injected here -->
+            </div>
+        </section>
+
+        <!-- ================= SCREEN 4: FINAL CERTIFICATE & RESULTS ================= -->
+        <section id="result-screen" class="hidden text-center space-y-6 py-2">
+            <div class="relative inline-block">
+                <div class="text-6xl sm:text-7xl animate-bounce">🏆</div>
+            </div>
+            
+            <div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-indigo-950">
+                    អបអរសាទរ! <span id="result-student-info" class="text-purple-700"></span> បានបញ្ចប់បេសកកម្មដោយជោគជ័យ!
+                </h2>
+                <p class="text-slate-600 mt-1">ពិន្ទុសរុបរបស់ប្អូនគឺ <span id="final-score" class="font-extrabold text-2xl text-amber-600">0</span> ពិន្ទុ</p>
+            </div>
+
+            <!-- Career Profile Result Card -->
+            <div class="bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 p-1 rounded-3xl max-w-2xl mx-auto shadow-xl text-left">
+                <div class="bg-white rounded-[22px] p-6 sm:p-8 space-y-4">
+                    <div id="cert-student-badge" class="hidden flex items-center justify-between bg-indigo-50 px-4 py-2 rounded-xl border border-indigo-100 text-sm text-indigo-950">
+                        <span>👤 ឈ្មោះសិស្ស៖ <strong id="cert-name"></strong></span>
+                        <span>🏫 ថ្នាក់ទី៖ <strong id="cert-class"></strong></span>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-purple-600">លទ្ធផលវិភាគបុគ្គលិកលក្ខណៈអាជីព</span>
+                            <h3 id="result-type-title" class="text-2xl font-extrabold text-slate-900 mt-1">
+                                អ្នកអនុវត្តជាក់ស្តែង (Realistic - ក្រុមបច្ចេកទេស)
+                            </h3>
+                        </div>
+                        <div id="result-type-icon" class="text-5xl bg-purple-50 p-3 rounded-2xl">🛠️</div>
+                    </div>
+
+                    <p id="result-type-desc" class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                        ការពិពណ៌នាអំពីបុគ្គលិកលក្ខណៈ...
+                    </p>
+
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        <h4 class="font-bold text-slate-800 text-sm mb-2 flex items-center gap-2">
+                            <span>💼</span> អាជីពដែលស័ក្តិសមបំផុតសម្រាប់ប្អូន៖
+                        </h4>
+                        <div id="recommended-careers" class="flex flex-wrap gap-2">
+                            <!-- Career badges injected here -->
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 p-4 rounded-2xl border border-amber-100 text-xs sm:text-sm text-amber-900">
+                        <strong>💡 ដំបូន្មានប្រឹក្សាអាជីព៖</strong> ការជ្រើសរើសអាជីពត្រូវផ្អែកលើកត្តា ៣ យ៉ាងគឺ៖ <strong>១. ចំណូលចិត្ត (Passion)</strong>, <strong>២. សមត្ថភាព (Skill)</strong> និង <strong>៣. តម្រូវការទីផ្សារការងារ (Market Demand)</strong>។
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <span>មុខវិជ្ជា៖ ប្រឹក្សាអាជីព (Career Counseling)</span>
+                        <span class="font-bold text-indigo-700">បង្កើតឡើងដោយ លោកគ្រូ ជ្រុន វិសាល</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-4 pt-2">
+                <button onclick="resetGame()" class="game-btn bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-8 py-3.5 rounded-2xl flex items-center gap-2">
+                    <span>🔄</span>
+                    <span>លេងម្តងទៀត</span>
+                </button>
+                <button onclick="copyResult()" class="game-btn bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-8 py-3.5 rounded-2xl flex items-center gap-2">
+                    <span>📋</span>
+                    <span id="copy-btn-text">ចម្លងលទ្ធផលទុក</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-4xl text-center text-xs sm:text-sm text-slate-600 mt-6 space-y-1">
+        <p>បង្កើតឡើងដោយ <strong class="text-indigo-800">លោកគ្រូ ជ្រុន វិសាល</strong> • មុខវិជ្ជា <strong>ប្រឹក្សាអាជីព</strong></p>
+        <p class="text-xs text-slate-400">រៀនផង សប្បាយផង ដើម្បីអនាគតដ៏ភ្លឺស្វាងរបស់សិស្សានុសិស្ស! 🎓</p>
+    </footer>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl transform translate-y-24 opacity-0 transition-all duration-300 z-50 flex items-center gap-2 text-sm font-medium">
+        <span>✅</span>
+        <span id="toast-msg">បានចម្លងលទ្ធផលរួចរាល់!</span>
+    </div>
+
+    <script>
+        // ==================== SOUND EFFECTS (Tone.js) ====================
+        let soundEnabled = true;
+        let synth = null;
+
+        function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -8;
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                if (Tone.context.state !== 'running') {
+                    Tone.context.resume();
+                }
+                const now = Tone.now();
+                if (type === 'correct') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                    synth.triggerAttackRelease(["C6"], "8n", now + 0.12);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease(["E3", "Bb3"], "8n", now);
+                } else if (type === 'click') {
+                    synth.triggerAttackRelease(["G4"], "32n", now);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease(["C4", "E4", "G4"], "16n", now);
+                    synth.triggerAttackRelease(["D4", "F4", "A4"], "16n", now + 0.15);
+                    synth.triggerAttackRelease(["E4", "G4", "B4"], "16n", now + 0.30);
+                    synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "4n", now + 0.45);
+                }
+            } catch (e) {
+                console.log("Audio play skipped:", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-toggle');
+            btn.textContent = soundEnabled ? '🔊' : '🔇';
+            showToast(soundEnabled ? 'បានបើកសំឡេង' : 'បានបិទសំឡេង');
+        }
+
+        // ==================== GAME DATA (KHMER CAREER COUNSELING) ====================
+        
+        const quizQuestions = [
+            // --- STAGE 1: អ្នកស៊ើបអង្កេតអាជីព (8 Questions) ---
+            {
+                stage: 1,
+                stageName: "ដំណាក់កាលទី ១៖ អ្នកស៊ើបអង្កេតអាជីព",
+                badge: "🔍 តម្រុយទី ១/២០",
+                icon: "💻",
+                question: "ខ្ញុំប្រើប្រាស់កូដ (Code) និងភាសាកុំព្យូទ័រ ដើម្បីបង្កើតកម្មវិធីទូរស័ព្ទ គេហទំព័រ និងដោះស្រាយបញ្ហាបច្ចេកវិទ្យា។ តើខ្ញុំជាអ្នកណា?",
+                options: [
+                    { text: "វិស្វករសំណង់ស៊ីវិល", icon: "🏗️", correct: false },
+                    { text: "អ្នកអភិវឌ្ឍន៍កម្មវិធី (Software Developer)", icon: "👨‍💻", correct: true },
+                    { text: "គណនេយ្យករ", icon: "📊", correct: false },
+                    { text: "អ្នករចនាម៉ូដសម្លៀកបំពាក់", icon: "👗", correct: false }
+                ],
+                explanation: "អ្នកអភិវឌ្ឍន៍កម្មវិធី (Software Developer) មានតួនាទីសរសេរកូដ បង្កើត App និងប្រព័ន្ធឌីជីថលផ្សេងៗ ដែលជាអាជីពកំពុងមានតម្រូវការខ្ពស់បំផុតនាសម័យបច្ចេកវិទ្យា!"
+            },
+            {
+                stage: 1,
+                stageName: "ដំណាក់កាលទី ១៖ អ្នកស៊ើបអង្កេតអាជីព",
+                badge: "🔍 តម្រុយទី ២/២០",
+                icon: "🩺",
+                question: "ខ្ញុំជួយពិនិត្យសុខភាព ធ្វើរោគវិនិច្ឆ័យជំងឺ និងព្យាបាលអ្នកជំងឺដោយក្តីមេត្តា ដើម្បីឲ្យពួកគេមានសុខភាពល្អឡើងវិញ។ តើខ្ញុំជាអ្នកណា?",
+                options: [
+                    { text: "វេជ្ជបណ្ឌិត (Doctor)", icon: "👨‍⚕️", correct: true },
+                    { text: "ឱសថការី (Pharmacist)", icon: "💊", correct: false },
+                    { text: "អ្នកចិត្តសាស្ត្រ", icon: "🧠", correct: false },
+                    { text: "គ្រូបង្រៀនជីវវិទ្យា", icon: "🔬", correct: false }
+                ],
+                explanation: "វេជ្ជបណ្ឌិត ជាអ្នកពិនិត្យ និងព្យាបាលជំងឺដោយផ្ទាល់។ ដើម្បីក្លាយជាវេជ្ជបណ្ឌិត សិស្សត្រូវពូកែមុខវិជ្ជាវិទ្យាសាស្ត្រ (ជីវវិទ្យា គីមីវិទ្យា) និងមានចិត្តអំណត់ខ្ពស់។"
+            },
+            {
+                stage: 1,
+                stageName: "ដំណាក់កាលទី ១៖ អ្នកស៊ើបអង្កេតអាជីព",
+                badge: "🔍 តម្រុយទី ៣/២០",
+                icon: "📐",
+                question: "ខ្ញុំចូលចិត្តគូរប្លង់អគារ ផ្ទះ និងសួនច្បារ ដោយរួមបញ្ចូលទាំងសោភ័ណភាពសិល្បៈ និងសុវត្ថិភាពវិស្វកម្ម។ តើខ្ញុំជាអ្នកណា?",
+                options: [
+                    { text: "ជាងឈើ", icon: "🪚", correct: false },
+                    { text: "អ្នកថតរូប", icon: "📷", correct: false },
+                    { text: "ស្ថាបត្យករ (Architect)", icon: "🏛️", correct: true },
+                    { text: "អ្នកគ្រប់គ្រងគម្រោង", icon: "📋", correct: false }
+                ],
+                explanation: "ស្ថាបត្យករ (Architect) គឺជាអ្នករចនាប្លង់អគារ និងលំហផ្សេងៗឲ្យមានភាពស្រស់ស្អាត ងាយស្រួលរស់នៅ និងមានសុវត្ថិភាព។"
+            },
+            {
+                stage: 1,
+                stageName: "ដំណាក់កាលទី ១៖ អ្នកស៊ើបអង្កេតអាជីព",
+                badge: "🔍 តម្រុយទី ៤/២០",
+                icon: "⚖️",
+                question: "ខ្ញុំសិក្សាស៊ីជម្រៅអំពីច្បាប់ ការពារក្តីជូនកូនក្តីនៅតុលាការ និងជួយផ្តល់យោបល់ផ្លូវច្បាប់ដើម្បីរកយុត្តិធម៌ក្នុងសង្គម។ តើខ្ញុំជាអ្នកណា?",
+                options: [
+                    { text: "មន្ត្រីពន្ធដារ", icon: "🧾", correct: false },
+                    { text: "មេធាវី (Lawyer)", icon: "👨‍⚖️", correct: true },
+                    { text: "អ្នកសារព័ត៌មាន", icon: "📰", correct: false },
+                    { text: "អ្នកការទូត", icon: "🌐", correct: false }
+                ],
+                explanation: "មេធាវី (Lawyer) ត្រូវការជំនាញវិភាគ ចងចាំច្បាប់បានល្អ និងមានវោហារសាស្ត្រក្នុងការនិយាយស្តីប្រកបដោយហេតុផល។"
+            },
+            {
+                stage: 1,
+                stageName: "ដំណាក់កាលទី ១៖ អ្នកស៊ើបអង្កេតអាជីព",
+                badge: "🔍 តម្រុយទី ៥/២០",
+                icon: "💊",
+                question: "ខ្ញុំជាអ្នកជំនាញខាងឱសថ ដឹងច្បាស់ពីប្រសិទ្ធភាពថ្នាំ របៀបប្រើប្រាស់ និងការផ្សំថ្នាំតាមវេជ្ជបញ្ជាប្រកបដោយសុវត្ថិភាព។ តើខ្ញុំជាអ្នកណា?",
+                options: [
+                    { text: "គិលានុបដ្ឋាយិកា", icon: "🩺", correct: false },
+                    { text: "ឱសថការី (Pharmacist)", icon: "👩‍🔬", correct: true },
+                    { text: "ទន្តបណ្ឌិត", icon: "🦷", correct: false },
+                    { text: "អ្នកជំនាញអាហារូបត្ថម្ភ", icon: "🥗", correct: false }
+                ],
+                explanation: "ឱសថការី (Pharmacist) ត្រូវសិក្សាស៊ីជម្រៅលើមុខវិជ្ជាគីមីវិទ្យា និងជីវវិទ្យា ដើម្បីធានាថាអ្នកជំងឺប្រើប្រាស់ថ្នាំបានត្រឹមត្រូវ និងគ្មានផលប៉ះពាល់។"
+            },
+            {
+                stage: 1,
+                stageName: "ដំណាក់កាលទី ១៖ អ្នកស៊ើបអង្កេតអាជីព",
+                badge: "🔍 តម្រុយទី ៦/២០",
+                icon: "🌾",
+                question: "ខ្ញុំស្រាវជ្រាវអំពីដី ពូជដំណាំ ការចិញ្ចឹមសត្វ និងប្រើបច្ចេកទេសទំនើបដើម្បីបង្កើនទិន្នផលកសិកម្មជូនប្រជាកសិករ។ តើខ្ញុំជាអ្នកណា?",
+                options: [
+                    { text: "ក្សេត្រវិទូ / វិស្វករកសិកម្ម (Agronomist)", icon: "🚜", correct: true },
+                    { text: "អ្នកភូគព្ភសាស្ត្រ", icon: "🪨", correct: false },
+                    { text: "មគ្គុទ្ទេសក៍ទេសចរណ៍", icon: "🗺️", correct: false },
+                    { text: "អ្នករចនាសួន", icon: "🌻", correct: false }
+                ],
+                explanation: "វិស្វករកសិកម្ម ដើរតួនាទីយ៉ាងសំខាន់ក្នុងការអភិវឌ្ឍវិស័យកសិកម្មកម្ពុជាឲ្យទំនើប និងមានទីផ្សារនាំចេញខ្ពស់។"
+            },
+            {
+                stage: 1,
+                stageName: "ដំណាក់កាលទី ១៖ អ្នកស៊ើបអង្កេតអាជីព",
+                badge: "🔍 តម្រុយទី ៧/២០",
+                icon: "✈️",
+                question: "ខ្ញុំជាអ្នកបញ្ជាយន្តហោះដឹកអ្នកដំណើរឆ្លងកាត់ប្រទេស និងទ្វីបនានាប្រកបដោយសុវត្ថិភាពខ្ពស់បំផុត។ តើខ្ញុំជាអ្នកណា?",
+                options: [
+                    { text: "អ្នកបម្រើលើយន្តហោះ", icon: "🧳", correct: false },
+                    { text: "វិស្វករយានយន្ត", icon: "⚙️", correct: false },
+                    { text: "អាកាសយានិក (Pilot)", icon: "👨‍✈️", correct: true },
+                    { text: "មន្ត្រីគយ", icon: "🛂", correct: false }
+                ],
+                explanation: "អាកាសយានិក (Pilot) ទាមទារចំណេះដឹងខ្ពស់ផ្នែកគណិតវិទ្យា រូបវិទ្យា ភាសាអង់គ្លេស សុខភាពល្អ និងការសម្រេចចិត្តរហ័ស។"
+            },
+            {
+                stage: 1,
+                stageName: "ដំណាក់កាលទី ១៖ អ្នកស៊ើបអង្កេតអាជីព",
+                badge: "🔍 តម្រុយទី ៨/២០",
+                icon: "📢",
+                question: "ខ្ញុំរៀបចំយុទ្ធសាស្ត្រផ្សព្វផ្សាយផលិតផល សិក្សាពីចិត្តសាស្ត្រអតិថិជន និងធ្វើឲ្យម៉ាកយីហោក្រុមហ៊ុនល្បីល្បាញ។ តើខ្ញុំជាអ្នកណា?",
+                options: [
+                    { text: "អ្នកជំនាញទីផ្សារ (Marketing Specialist)", icon: "📈", correct: true },
+                    { text: "សវនករផ្ទៃក្នុង", icon: "🧾", correct: false },
+                    { text: "អ្នកគ្រប់គ្រងឃ្លាំង", icon: "📦", correct: false },
+                    { text: "អ្នកបកប្រែភាសា", icon: "🗣️", correct: false }
+                ],
+                explanation: "អ្នកជំនាញទីផ្សារ (Marketing) ត្រូវការគំនិតច្នៃប្រឌិត ជំនាញទំនាក់ទំនង និងការយល់ដឹងពីបណ្តាញសង្គមឌីជីថល។"
+            },
+
+            // --- STAGE 2: អ្នកប្រឹក្សាវ័យឆ្លាត (8 Questions) ---
+            {
+                stage: 2,
+                stageName: "ដំណាក់កាលទី ២៖ អ្នកប្រឹក្សាវ័យឆ្លាត",
+                badge: "💡 ករណីសិក្សាទី ៩/២០",
+                icon: "🧑‍🎓",
+                question: "សុខា ជាសិស្សពូកែគណិតវិទ្យា ចូលចិត្តវិភាគតួលេខ គ្រប់គ្រងលុយកាក់បានច្បាស់លាស់ និងមានភាពល្អិតល្អន់។ តើប្អូនគួរណែនាំសុខាឲ្យរៀនជំនាញអ្វី?",
+                options: [
+                    { text: "គណនេយ្យ និងហិរញ្ញវត្ថុ (Accounting & Finance)", icon: "💰", correct: true },
+                    { text: "សិល្បៈតន្ត្រី និងសម្តែង", icon: "🎸", correct: false },
+                    { text: "កសិកម្ម និងរុក្ខាប្រមាញ់", icon: "🌱", correct: false },
+                    { text: "ទេសចរណ៍ និងបដិសណ្ឋារកិច្ច", icon: "🏨", correct: false }
+                ],
+                explanation: "អ្នកដែលពូកែគណិតវិទ្យា ល្អិតល្អន់ និងចូលចិត្តតួលេខ គឺស័ក្តិសមបំផុតជាមួយជំនាញ គណនេយ្យ ហិរញ្ញវត្ថុ ឬធនាគារ។"
+            },
+            {
+                stage: 2,
+                stageName: "ដំណាក់កាលទី ២៖ អ្នកប្រឹក្សាវ័យឆ្លាត",
+                badge: "💡 ករណីសិក្សាទី ១០/២០",
+                icon: "👩‍🎨",
+                question: "បុប្ផា ចូលចិត្តគូររូប ប្រើប្រាស់ពណ៌ មានគំនិតច្នៃប្រឌិតខ្ពស់ និងចូលចិត្តប្រើកម្មវិធីកាត់តរូបភាព/វីដេអូ។ តើអាជីពណាត្រូវនឹងបុប្ផា?",
+                options: [
+                    { text: "វិស្វករអគ្គិសនី", icon: "⚡", correct: false },
+                    { text: "អ្នករចនាក្រាហ្វិក (Graphic Designer)", icon: "🎨", correct: true },
+                    { text: "អ្នកបើកបរយន្តហោះ", icon: "✈️", correct: false },
+                    { text: "បុគ្គលិកធនាគារ", icon: "🏦", correct: false }
+                ],
+                explanation: "Graphic Designer ឬ Multimedia Designer ត្រូវការទេពកោសល្យសិល្បៈ ការប្រើប្រាស់ពណ៌ និងការច្នៃប្រឌិតដើម្បីបង្កើតរូបភាពផ្សព្វផ្សាយផ្សេងៗ។"
+            },
+            {
+                stage: 2,
+                stageName: "ដំណាក់កាលទី ២៖ អ្នកប្រឹក្សាវ័យឆ្លាត",
+                badge: "💡 ករណីសិក្សាទី ១១/២០",
+                icon: "🗣️",
+                question: "វិសាល ចូលចិត្តជួយបង្រៀនមិត្តភក្តិឲ្យយល់មេរៀន ចូលចិត្តនិយាយស្តីទំនាក់ទំនងជាមួយមនុស្ស និងមានចិត្តអត់ធ្មត់ខ្ពស់។ តើវិសាលគួរចាប់យកអាជីពអ្វី?",
+                options: [
+                    { text: "អ្នកស្រាវជ្រាវក្នុងមន្ទីរពិសោធន៍", icon: "🧪", correct: false },
+                    { text: "គ្រូបង្រៀន ឬសាស្ត្រាចារ្យ (Teacher/Educator)", icon: "👩‍🏫", correct: true },
+                    { text: "ជាងជួសជុលរថយន្ត", icon: "🔧", correct: false },
+                    { text: "អ្នកសរសេរកម្មវិធីម្នាក់ឯង", icon: "🖥️", correct: false }
+                ],
+                explanation: "អាជីពជាគ្រូបង្រៀន ឬអ្នកបណ្តុះបណ្តាល ទាមទារចិត្តស្រឡាញ់ការចែករំលែក ជំនាញទំនាក់ទំនងល្អ និងការអត់ធ្មត់។"
+            },
+            {
+                stage: 2,
+                stageName: "ដំណាក់កាលទី ២៖ អ្នកប្រឹក្សាវ័យឆ្លាត",
+                badge: "💡 ករណីសិក្សាទី ១២/២០",
+                icon: "🤔",
+                question: "តើកត្តាអ្វីខ្លះដែលសិស្ស «មិនគួរ» ធ្វើជាគោលការណ៍ចម្បងតែមួយគត់ ក្នុងការសម្រេចចិត្តជ្រើសរើសមុខជំនាញនៅមហាវិទ្យាល័យ?",
+                options: [
+                    { text: "រើសតាមមិត្តភក្តិ ឬតាមគ្នាដោយមិនគិតពីសមត្ថភាពខ្លួនឯង", icon: "👥", correct: true },
+                    { text: "ស្វែងយល់ពីចំណូលចិត្ត និងទេពកោសល្យរបស់ខ្លួន", icon: "❤️", correct: false },
+                    { text: "សិក្សាពីតម្រូវការទីផ្សារការងារនាពេលអនាគត", icon: "📈", correct: false },
+                    { text: "ពិគ្រោះយោបល់ជាមួយគ្រូប្រឹក្សា និងឪពុកម្តាយ", icon: "👨‍👩‍👦", correct: false }
+                ],
+                explanation: "ការរើសជំនាញតាមមិត្តភក្តិ ឬតាមការបង្ខំដោយមិនមើលពីចំណូលចិត្ត និងសមត្ថភាពខ្លួនឯង អាចធ្វើឲ្យប្អូនបាត់បង់ការតាំងចិត្ត និងពិបាកជោគជ័យក្នុងការសិក្សា។"
+            },
+            {
+                stage: 2,
+                stageName: "ដំណាក់កាលទី ២៖ អ្នកប្រឹក្សាវ័យឆ្លាត",
+                badge: "💡 ករណីសិក្សាទី ១៣/២០",
+                icon: "🌍",
+                question: "ដារ៉ា ពូកែភាសាអង់គ្លេស និងចិន ចូលចិត្តធ្វើដំណើរកម្សាន្ត ស្គាល់ប្រវត្តិសាស្ត្រខ្មែរច្បាស់ និងចូលចិត្តរាក់ទាក់ភ្ញៀវបរទេស។ តើជំនាញណាស័ក្តិសមនឹងដារ៉ា?",
+                options: [
+                    { text: "ទេសចរណ៍ និងបដិសណ្ឋារកិច្ច (Tourism & Hospitality)", icon: "🏛️", correct: true },
+                    { text: "វិស្វកម្មគីមី", icon: "⚗️", correct: false },
+                    { text: "គណនេយ្យ និងសវនកម្ម", icon: "🧮", correct: false },
+                    { text: "បច្ចេកវិទ្យាជីវសាស្ត្រ", icon: "🧬", correct: false }
+                ],
+                explanation: "អ្នកដែលពូកែភាសាបរទេស មានភាពរួសរាយរាក់ទាក់ និងស្រឡាញ់វប្បធម៌ គឺស័ក្តិសមបំផុតក្នុងវិស័យទេសចរណ៍ សណ្ឋាគារ និងអាកាសចរណ៍។"
+            },
+            {
+                stage: 2,
+                stageName: "ដំណាក់កាលទី ២៖ អ្នកប្រឹក្សាវ័យឆ្លាត",
+                badge: "💡 ករណីសិក្សាទី ១៤/២០",
+                icon: "🛡️",
+                question: "ពិសិដ្ឋ ចូលចិត្តស្រាវជ្រាវពីបណ្តាញកុំព្យូទ័រ ការពារទិន្នន័យ និងដោះស្រាយបញ្ហាសុវត្ថិភាពលើប្រព័ន្ធអ៊ីនធឺណិត។ តើអាជីពណាត្រូវនឹងពិសិដ្ឋ?",
+                options: [
+                    { text: "អ្នកជំនាញសន្តិសុខសាយប័រ (Cybersecurity Specialist)", icon: "🔐", correct: true },
+                    { text: "ចុងភៅជំនាញ", icon: "👨‍🍳", correct: false },
+                    { text: "អ្នករចនាផ្ទៃក្នុង", icon: "🛋️", correct: false },
+                    { text: "ពេទ្យសត្វ", icon: "🐾", correct: false }
+                ],
+                explanation: "សន្តិសុខសាយប័រ (Cybersecurity) ជាជំនាញដ៏សំខាន់ក្នុងការការពារព័ត៌មាន និងទិន្នន័យរបស់ក្រុមហ៊ុន ធនាគារ និងស្ថាប័នរដ្ឋពីការវាយប្រហារតាមអនឡាញ។"
+            },
+            {
+                stage: 2,
+                stageName: "ដំណាក់កាលទី ២៖ អ្នកប្រឹក្សាវ័យឆ្លាត",
+                badge: "💡 ករណីសិក្សាទី ១៥/២០",
+                icon: "🏗️",
+                question: "រតនា ចូលចិត្តការងារអនុវត្តជាក់ស្តែង ពូកែរូបវិទ្យា និងចង់ចូលរួមសាងសង់ស្ពាន ថ្នល់ និងអគារខ្ពស់ៗ។ តើរតនាគួររៀនជំនាញអ្វី?",
+                options: [
+                    { text: "វិស្វកម្មសំណង់ស៊ីវិល (Civil Engineering)", icon: "👷‍♂️", correct: true },
+                    { text: "អក្សរសាស្ត្រខ្មែរ", icon: "📚", correct: false },
+                    { text: "ទីផ្សារ និងការលក់", icon: "🛍️", correct: false },
+                    { text: "នីតិសាស្ត្រ", icon: "⚖️", correct: false }
+                ],
+                explanation: "វិស្វករសំណង់ស៊ីវិល មានតួនាទីគណនា សាងសង់ និងត្រួតពិនិត្យគុណភាពហេដ្ឋារចនាសម្ព័ន្ធដូចជា ផ្លូវ ស្ពាន និងអគារផ្សេងៗ។"
+            },
+            {
+                stage: 2,
+                stageName: "ដំណាក់កាលទី ២៖ អ្នកប្រឹក្សាវ័យឆ្លាត",
+                badge: "💡 ករណីសិក្សាទី ១៦/២០",
+                icon: "💼",
+                question: "មុននឹងដាក់ពាក្យចូលរៀនជំនាញណាមួយ តើអ្វីជាជំហានដំបូងដ៏ល្អបំផុតដែលសិស្សត្រូវធ្វើ?",
+                options: [
+                    { text: "ស្វែងយល់ពីខ្លួនឯង (ចំណូលចិត្ត សមត្ថភាព និងគុណតម្លៃ)", icon: "🧭", correct: true },
+                    { text: "រើសជំនាញណាដែលមិត្តភក្តិរៀនច្រើនជាងគេ", icon: "👥", correct: false },
+                    { text: "រើសតាមការផ្សាយពាណិជ្ជកម្មដោយមិនស្រាវជ្រាវ", icon: "📺", correct: false },
+                    { text: "ចាំដល់ពេលប្រឡងជាប់សិនចាំគិត", icon: "⏳", correct: false }
+                ],
+                explanation: "ការស្វែងយល់ពីខ្លួនឯង (Self-Awareness) គឺជាគ្រឹះដ៏សំខាន់បំផុតដើម្បីជ្រើសរើសអាជីពដែលនាំទៅរកភាពជោគជ័យ និងសុភមង្គលយូរអង្វែង។"
+            }
+        ];
+
+        // Stage 3: RIASEC Personality Questions (4 Questions)
+        const personalityQuestions = [
+            {
+                question: "ក្នុងពេលទំនេរ ឬពេលធ្វើការងារក្រុម តើប្អូនចូលចិត្តធ្វើអ្វីជាងគេ?",
+                options: [
+                    { text: "ជួសជុល ដំឡើងឧបករណ៍ ឬធ្វើការងារអនុវត្តជាក់ស្តែង", icon: "🛠️", type: "R" },
+                    { text: "ស្រាវជ្រាវ វិភាគទិន្នន័យ និងដោះស្រាយបញ្ហាស្មុគស្មាញ", icon: "🔬", type: "I" },
+                    { text: "គូររូប រចនា ថតរូប ឬបង្កើតគំនិតច្នៃប្រឌិតថ្មីៗ", icon: "🎨", type: "A" },
+                    { text: "ជួយពន្យល់មេរៀន និងលើកទឹកចិត្តមិត្តភក្តិ", icon: "🤝", type: "S" }
+                ]
+            },
+            {
+                question: "តើបរិយាកាសការងារបែបណាដែលប្អូនគិតថាធ្វើឲ្យប្អូនសប្បាយចិត្តបំផុត?",
+                options: [
+                    { text: "ការងារក្រៅការិយាល័យ បានប្រើកម្លាំង និងឧបករណ៍បច្ចេកទេស", icon: "🏗️", type: "R" },
+                    { text: "មន្ទីរពិសោធន៍ ឬកន្លែងស្ងប់ស្ងាត់ងាយស្រួលគិតពិចារណា", icon: "💻", type: "I" },
+                    { text: "កន្លែងមានសេរីភាព អាចបញ្ចេញគំនិតច្នៃប្រឌិតបានពេញលេញ", icon: "✨", type: "A" },
+                    { text: "កន្លែងបានដឹកនាំក្រុម រៀបចំគម្រោង និងជួបមនុស្សច្រើន", icon: "📈", type: "E" }
+                ]
+            },
+            {
+                question: "តើប្អូនមានអារម្មណ៍ជឿជាក់លើខ្លួនឯងបំផុត នៅពេលប្អូនធ្វើអ្វី?",
+                options: [
+                    { text: "ប្រើប្រាស់ម៉ាស៊ីន កុំព្យូទ័រ ឬបច្ចេកវិទ្យាទំនើប", icon: "⚙️", type: "R" },
+                    { text: "រៀបចំឯកសារ តួលេខ និងផែនការឲ្យមានរបៀបរៀបរយ", icon: "📊", type: "C" },
+                    { text: "និយាយបញ្ចុះបញ្ចូល និងដឹកនាំមិត្តភក្តិឲ្យសម្រេចគោលដៅ", icon: "🎤", type: "E" },
+                    { text: "ស្តាប់ និងជួយដោះស្រាយបញ្ហាឲ្យអ្នកដទៃ", icon: "💖", type: "S" }
+                ]
+            },
+            {
+                question: "ប្រសិនបើប្អូនត្រូវបង្កើតគម្រោងមួយនៅសាលា តើប្អូនចង់ទទួលតួនាទីអ្វី?",
+                options: [
+                    { text: "អ្នកដំឡើង និងសាងសង់គំរូជាក់ស្តែង (Prototype)", icon: "🔧", type: "R" },
+                    { text: "អ្នកស្រាវជ្រាវព័ត៌មាន និងវិភាគទិន្នន័យ", icon: "📚", type: "I" },
+                    { text: "អ្នករចនាស្លាយ ប៉ូស្ទ័រ និងធ្វើឲ្យគម្រោងមើលទៅទាក់ទាញ", icon: "🖌️", type: "A" },
+                    { text: "អ្នកគ្រប់គ្រងថវិកា និងតារាងពេលវេលា", icon: "📋", type: "C" }
+                ]
+            }
+        ];
+
+        // Personality Result Profiles (RIASEC)
+        const riasecProfiles = {
+            R: {
+                title: "អ្នកអនុវត្តជាក់ស្តែង (Realistic - ក្រុមបច្ចេកទេស)",
+                icon: "🛠️",
+                desc: "ប្អូនជាមនុស្សចូលចិត្តការអនុវត្តជាក់ស្តែង ពូកែខាងប្រើប្រាស់ឧបករណ៍ គ្រឿងម៉ាស៊ីន បច្ចេកវិទ្យា និងចូលចិត្តឃើញលទ្ធផលពិតៗនៅនឹងភ្នែក។",
+                careers: ["វិស្វករសំណង់/អគ្គិសនី", "អ្នកបច្ចេកទេសកុំព្យូទ័រ (IT)", "ស្ថាបត្យករ", "អ្នកជំនាញកសិកម្មទំនើប", "អ្នកបើកបរយន្តហោះ"]
+            },
+            I: {
+                title: "អ្នកស្រាវជ្រាវ និងវិភាគ (Investigative - ក្រុមវិទ្យាសាស្ត្រ)",
+                icon: "🔬",
+                desc: "ប្អូនជាមនុស្សពូកែគិតពិចារណា ស្រឡាញ់ការស្រាវជ្រាវ វិភាគទិន្នន័យ និងចូលចិត្តស្វែងរកចម្លើយចំពោះបញ្ហាស្មុគស្មាញនានា។",
+                careers: ["វេជ្ជបណ្ឌិត/ឱសថការី", "អ្នកអភិវឌ្ឍន៍កម្មវិធី (Developer)", "អ្នកវិភាគទិន្នន័យ (Data Analyst)", "អ្នកវិទ្យាសាស្ត្រ", "អ្នកសន្តិសុខសាយប័រ"]
+            },
+            A: {
+                title: "អ្នកបង្កើតថ្មី និងច្នៃប្រឌិត (Artistic - ក្រុមសិល្បៈ)",
+                icon: "🎨",
+                desc: "ប្អូនជាមនុស្សមានការស្រមើស្រមៃខ្ពស់ ស្រឡាញ់សិល្បៈ សោភ័ណភាព និងចូលចិត្តបង្កើតអ្វីដែលថ្មីប្លែកខុសពីគេ។",
+                careers: ["អ្នករចនាក្រាហ្វិក (Graphic Designer)", "ស្ថាបត្យករ/អ្នករចនាផ្ទៃក្នុង", "អ្នកផលិតវីដេអូ/មាតិកា", "អ្នករចនាម៉ូដ", "អ្នកសរសេរច្នៃប្រឌិត"]
+            },
+            S: {
+                title: "អ្នកជួយសង្គម និងទំនាក់ទំនង (Social - ក្រុមអប់រំ)",
+                icon: "🤝",
+                desc: "ប្អូនជាមនុស្សមានចិត្តមេត្តា ចូលចិត្តជួយអ្នកដទៃ ពូកែស្តាប់ និងមានសមត្ថភាពល្អក្នុងការបង្រៀន ឬណែនាំមនុស្ស។",
+                careers: ["គ្រូបង្រៀន/សាស្ត្រាចារ្យ", "អ្នកប្រឹក្សាអាជីព/ចិត្តវិទូ", "គិលានុបដ្ឋាយិកា/គ្រូពេទ្យ", "អ្នកគ្រប់គ្រងធនធានមនុស្ស (HR)", "មន្ត្រីសង្គមកិច្ច"]
+            },
+            E: {
+                title: "អ្នកដឹកនាំ និងសហគ្រិន (Enterprising - ក្រុមធុរកិច្ច)",
+                icon: "📈",
+                desc: "ប្អូនជាមនុស្សមានភាពក្លាហាន ចូលចិត្តដឹកនាំ មានវោហារសាស្ត្រ និងចូលចិត្តបង្កើតឱកាសថ្មីៗក្នុងការងារ ឬអាជីវកម្ម។",
+                careers: ["ម្ចាស់អាជីវកម្ម/សហគ្រិន", "អ្នកជំនាញទីផ្សារ (Marketing)", "អ្នកគ្រប់គ្រងគម្រោង", "មេធាវី", "អ្នកការទូត"]
+            },
+            C: {
+                title: "អ្នករៀបចំ និងគ្រប់គ្រង (Conventional - ក្រុមរបៀបរៀបរយ)",
+                icon: "📊",
+                desc: "ប្អូនជាមនុស្សល្អិតល្អន់ ចូលចិត្តភាពច្បាស់លាស់ មានវិន័យខ្ពស់ និងពូកែរៀបចំតួលេខ ឯកសារ ឬប្រព័ន្ធការងារឲ្យមានរបៀប។",
+                careers: ["គណនេយ្យករ/សវនករ", "អ្នកជំនាញធនាគារ និងហិរញ្ញវត្ថុ", "អ្នកគ្រប់គ្រងទិន្នន័យ", "លេខាធិការប្រតិបត្តិ", "មន្ត្រីពន្ធដារ"]
+            }
+        };
+
+        // ==================== GAME STATE ====================
+        let currentQuestionIndex = 0;
+        let currentPersIndex = 0;
+        let score = 0;
+        let streak = 0;
+        let lifelinesLeft = 2;
+        let answered = false;
+        let riasecScores = { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 };
+        let finalResultTitle = "";
+        let studentName = "";
+        let studentClass = "";
+        const startScreen = document.getElementById('start-screen');
+        const gameplayScreen = document.getElementById('gameplay-screen');
+        const personalityScreen = document.getElementById('personality-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const progressWrapper = document.getElementById('progress-wrapper');
+        const progressBar = document.getElementById('progress-bar');
+        const stageLabel = document.getElementById('stage-label');
+        const stepLabel = document.getElementById('step-label');
+        const scoreDisplay = document.getElementById('score-display');
+        const streakBadge = document.getElementById('streak-badge');
+        const streakDisplay = document.getElementById('streak-display');
+        const lifelineCount = document.getElementById('lifeline-count');
+        const lifelineBtn = document.getElementById('lifeline-5050');
+
+        // ==================== GAME FUNCTIONS ====================
+        function startGame() {
+            const nameInput = document.getElementById('student-name').value.trim();
+            const classInput = document.getElementById('student-class').value.trim();
+
+            if (!nameInput || !classInput) {
+                playSound('wrong');
+                showToast('សូមបញ្ចូលឈ្មោះ និងថ្នាក់សិក្សាជាមុនសិន! ⚠️');
+                if (!nameInput) document.getElementById('student-name').focus();
+                else document.getElementById('student-class').focus();
+                return;
+            }
+
+            studentName = nameInput;
+            studentClass = classInput;
+
+            playSound('click');
+            currentQuestionIndex = 0;
+            currentPersIndex = 0;
+            score = 0;
+            streak = 0;
+            lifelinesLeft = 2;
+            riasecScores = { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 };
+            updateHeader();
+
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            personalityScreen.classList.add('hidden');
+            gameplayScreen.classList.remove('hidden');
+            progressWrapper.classList.remove('hidden');
+
+            loadQuestion();
+        }
+
+        function resetGame() {
+            playSound('click');
+            startScreen.classList.remove('hidden');
+            gameplayScreen.classList.add('hidden');
+            personalityScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            progressWrapper.classList.add('hidden');
+            score = 0;
+            streak = 0;
+            lifelinesLeft = 2;
+            updateHeader();
+        }
+
+        function updateHeader() {
+            scoreDisplay.textContent = score;
+            lifelineCount.textContent = lifelinesLeft;
+            if (lifelinesLeft <= 0) {
+                lifelineBtn.disabled = true;
+                lifelineBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                lifelineBtn.disabled = false;
+                lifelineBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+
+            if (streak >= 2) {
+                streakBadge.classList.remove('hidden');
+                streakDisplay.textContent = streak;
+            } else {
+                streakBadge.classList.add('hidden');
+            }
+        }
+
+        function loadQuestion() {
+            answered = false;
+            const q = quizQuestions[currentQuestionIndex];
+            const totalSteps = quizQuestions.length + personalityQuestions.length;
+
+            stageLabel.textContent = q.stageName;
+            stepLabel.textContent = `សំណួរ ${currentQuestionIndex + 1}/${totalSteps}`;
+            progressBar.style.width = `${((currentQuestionIndex + 1) / totalSteps) * 100}%`;
+
+            document.getElementById('question-icon').textContent = q.icon;
+            document.getElementById('question-badge').textContent = q.badge;
+            document.getElementById('question-text').textContent = q.question;
+            document.getElementById('feedback-box').classList.add('hidden');
+
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+
+            // Shuffle options display order
+            const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+
+            shuffledOptions.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-card bg-white p-4 sm:p-5 rounded-2xl shadow-sm border-slate-200 text-left flex items-center gap-3 font-semibold text-slate-800 hover:bg-indigo-50/50 cursor-pointer";
+                btn.dataset.correct = opt.correct;
+                btn.innerHTML = `
+                    <span class="text-2xl sm:text-3xl bg-slate-50 w-12 h-12 rounded-xl flex items-center justify-center shrink-0 border border-slate-100">${opt.icon}</span>
+                    <span class="text-sm sm:text-base leading-snug">${opt.text}</span>
+                `;
+                btn.onclick = () => selectAnswer(btn, opt.correct, q.explanation);
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function use5050() {
+            if (lifelinesLeft <= 0 || answered) return;
+            playSound('click');
+            const buttons = Array.from(document.querySelectorAll('#options-grid button'));
+            const wrongButtons = buttons.filter(b => b.dataset.correct === 'false' && !b.classList.contains('hidden'));
+            
+            // Hide 2 wrong options
+            wrongButtons.sort(() => Math.random() - 0.5).slice(0, 2).forEach(b => {
+                b.classList.add('opacity-20', 'pointer-events-none');
+                b.disabled = true;
+            });
+
+            lifelinesLeft--;
+            updateHeader();
+            showToast('បានកាត់ចម្លើយខុសចំនួន ២!');
+        }
+
+        function selectAnswer(selectedBtn, isCorrect, explanation) {
+            if (answered) return;
+            answered = true;
+
+            const buttons = document.querySelectorAll('#options-grid button');
+            buttons.forEach(b => {
+                b.disabled = true;
+                if (b.dataset.correct === 'true') {
+                    b.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-900');
+                }
+            });
+
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackExp = document.getElementById('feedback-explanation');
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'bg-rose-50', 'border-rose-300');
+
+            if (isCorrect) {
+                playSound('correct');
+                streak++;
+                const bonus = streak >= 3 ? 10 : 0;
+                const earned = 30 + bonus;
+                score += earned;
+                feedbackBox.classList.add('bg-emerald-50', 'border-emerald-300');
+                feedbackIcon.textContent = '🎉';
+                feedbackTitle.textContent = bonus > 0 ? `ត្រឹមត្រូវ! (+${earned} ពិន្ទុ - Bonus ជាប់ៗគ្នា!)` : `ត្រឹមត្រូវ! (+${earned} ពិន្ទុ)`;
+                feedbackTitle.className = "font-bold text-lg text-emerald-800";
+                feedbackExp.className = "text-sm mt-1 leading-relaxed text-emerald-900";
+            } else {
+                playSound('wrong');
+                streak = 0;
+                selectedBtn.classList.add('bg-rose-50', 'border-rose-500', 'text-rose-900', 'animate-shake');
+                feedbackBox.classList.add('bg-rose-50', 'border-rose-300');
+                feedbackIcon.textContent = '💡';
+                feedbackTitle.textContent = 'មិនទាន់ត្រូវទេ! សូមមើលការពន្យល់៖';
+                feedbackTitle.className = "font-bold text-lg text-rose-800";
+                feedbackExp.className = "text-sm mt-1 leading-relaxed text-rose-900";
+            }
+
+            feedbackExp.textContent = explanation;
+            updateHeader();
+        }
+
+        function nextQuestion() {
+            playSound('click');
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizQuestions.length) {
+                loadQuestion();
+            } else {
+                // Move to Stage 3: Personality Test
+                gameplayScreen.classList.add('hidden');
+                personalityScreen.classList.remove('hidden');
+                loadPersonalityQuestion();
+            }
+        }
+
+        // ==================== STAGE 3: PERSONALITY TEST ====================
+        function loadPersonalityQuestion() {
+            const p = personalityQuestions[currentPersIndex];
+            const totalSteps = quizQuestions.length + personalityQuestions.length;
+            const currentStep = quizQuestions.length + currentPersIndex + 1;
+
+            stageLabel.textContent = "ដំណាក់កាលទី ៣៖ ត្រីវិស័យបុគ្គលិកលក្ខណៈ (RIASEC)";
+            stepLabel.textContent = `សំណួរ ${currentStep}/${totalSteps}`;
+            progressBar.style.width = `${(currentStep / totalSteps) * 100}%`;
+
+            document.getElementById('pers-question').textContent = p.question;
+
+            const persOptions = document.getElementById('pers-options');
+            persOptions.innerHTML = '';
+
+            p.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "option-card bg-white p-5 rounded-2xl shadow-sm border-slate-200 text-left flex items-center gap-4 font-semibold text-slate-800 hover:bg-pink-50/50 hover:border-pink-400 cursor-pointer";
+                btn.innerHTML = `
+                    <span class="text-3xl bg-pink-50 w-14 h-14 rounded-2xl flex items-center justify-center shrink-0">${opt.icon}</span>
+                    <span class="text-sm sm:text-base leading-snug">${opt.text}</span>
+                `;
+                btn.onclick = () => selectPersonality(opt.type);
+                persOptions.appendChild(btn);
+            });
+        }
+
+        function selectPersonality(type) {
+            playSound('click');
+            riasecScores[type] = (riasecScores[type] || 0) + 1;
+            score += 25; // Bonus for answering self-discovery question
+            updateHeader();
+
+            currentPersIndex++;
+            if (currentPersIndex < personalityQuestions.length) {
+                loadPersonalityQuestion();
+            } else {
+                showFinalResults();
+            }
+        }
+
+        // ==================== FINAL RESULTS ====================
+        function showFinalResults() {
+            playSound('win');
+            personalityScreen.classList.add('hidden');
+            progressWrapper.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+
+            // Determine dominant RIASEC type
+            let topType = 'R';
+            let maxVal = -1;
+            for (const [key, val] of Object.entries(riasecScores)) {
+                if (val > maxVal) {
+                    maxVal = val;
+                    topType = key;
+                }
+            }
+
+            const profile = riasecProfiles[topType];
+            finalResultTitle = profile.title;
+
+            document.getElementById('result-student-info').textContent = studentName ? `${studentName} (${studentClass})` : 'ប្អូន';
+            document.getElementById('cert-name').textContent = studentName || 'មិនបានបញ្ជាក់';
+            document.getElementById('cert-class').textContent = studentClass || 'មិនបានបញ្ជាក់';
+            if (studentName) {
+                document.getElementById('cert-student-badge').classList.remove('hidden');
+            }
+
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('result-type-title').textContent = profile.title;
+            document.getElementById('result-type-icon').textContent = profile.icon;
+            document.getElementById('result-type-desc').textContent = profile.desc;
+
+            const careersContainer = document.getElementById('recommended-careers');
+            careersContainer.innerHTML = '';
+            profile.careers.forEach(career => {
+                const badge = document.createElement('span');
+                badge.className = "px-3.5 py-1.5 bg-indigo-100 text-indigo-900 rounded-full text-xs sm:text-sm font-bold shadow-sm";
+                badge.textContent = career;
+                careersContainer.appendChild(badge);
+            });
+
+            // Trigger confetti celebration
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 120,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        // Copy Result to Clipboard
+        function copyResult() {
+            const textToCopy = `លទ្ធផលហ្គេមប្រឹក្សាអាជីព៖\n- ឈ្មោះសិស្ស៖ ${studentName}\n- ថ្នាក់ទី៖ ${studentClass}\n- ពិន្ទុសរុប៖ ${score} ពិន្ទុ\n- បុគ្គលិកលក្ខណៈអាជីព៖ ${finalResultTitle}\n(បង្កើតឡើងដោយ លោកគ្រូ ជ្រុន វិសាល)`;
+            
+            const textArea = document.createElement("textarea");
+            textArea.value = textToCopy;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('បានចម្លងលទ្ធផលរួចរាល់!');
+            } catch (err) {
+                showToast('មិនអាចចម្លងបានទេ សូមសាកល្បងម្តងទៀត');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // Toast Notification Helper
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
